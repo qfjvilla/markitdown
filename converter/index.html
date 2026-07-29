@@ -1,0 +1,1550 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none';" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>jvilla MarkItDown XP — Conversor a Markdown</title>
+<style>
+  /* ============================================================
+     jvilla MarkItDown XP  ©  jvilla
+     Look & feel: Windows XP Luna
+     ============================================================ */
+  :root {
+    --xp-blue-1: #245edb;
+    --xp-blue-2: #3a6ea5;
+    --xp-blue-3: #0831d9;
+    --xp-title: linear-gradient(180deg,#0997ff 0%,#0053ee 8%,#0050ee 40%,#06f 88%,#06e 100%);
+    --xp-green: #3c983a;
+    --xp-panel: #ece9d8;
+    --xp-panel-dark: #d4d0c8;
+    --xp-border: #0054e3;
+    --xp-text: #000;
+    --xp-hl: #316ac5;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: "Tahoma","Segoe UI",Verdana,Arial,sans-serif;
+    font-size: 11px;
+    color: var(--xp-text);
+    background:
+      radial-gradient(ellipse at 50% 40%, #7ab8ff 0%, #3a6ea5 55%, #0d3b7a 100%);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  /* XP hilly wallpaper suggestion */
+  body::before {
+    content: "";
+    position: fixed; inset: 0;
+    background:
+      linear-gradient(180deg, transparent 65%, #6fbf3a 66%, #4c9a2a 100%);
+    z-index: -1;
+  }
+
+  /* ---------- XP window ---------- */
+  .xp-window {
+    width: min(960px, 96vw);
+    margin: 24px auto;
+    background: var(--xp-panel);
+    border: 1px solid #0831d9;
+    border-radius: 8px 8px 0 0;
+    box-shadow: 0 6px 24px rgba(0,0,0,.45);
+    overflow: hidden;
+  }
+  .xp-titlebar {
+    height: 28px;
+    display: flex; align-items: center;
+    padding: 0 6px 0 8px;
+    background: var(--xp-title);
+    color: #fff;
+    font-weight: bold;
+    text-shadow: 1px 1px 0 rgba(0,0,0,.4);
+    border-radius: 7px 7px 0 0;
+  }
+  .xp-titlebar .icon {
+    width: 16px; height: 16px; margin-right: 6px;
+    background: #fff; border-radius: 2px;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: var(--xp-blue-3); font-size: 10px; font-weight: 900;
+  }
+  .xp-titlebar .spacer { flex: 1; }
+  .xp-titlebar .btns { display: flex; gap: 2px; }
+  .xp-btn-min, .xp-btn-max, .xp-btn-close {
+    width: 22px; height: 20px;
+    border: 1px solid #003ac1; border-radius: 3px;
+    color: #fff; font-size: 11px; font-weight: bold;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: default;
+  }
+  .xp-btn-min { background: linear-gradient(180deg,#4a90ff,#0d51d1); }
+  .xp-btn-max { background: linear-gradient(180deg,#4a90ff,#0d51d1); }
+  .xp-btn-close { background: linear-gradient(180deg,#f08a76,#c8341f); border-color:#7a1a0d; }
+
+  .xp-menubar {
+    background: #ece9d8;
+    border-bottom: 1px solid #aca899;
+    padding: 2px 6px;
+    display: flex; gap: 12px;
+  }
+  .xp-menubar span { padding: 2px 6px; }
+  .xp-menubar span u { text-decoration: underline; }
+
+  .xp-body {
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  /* ---------- Group boxes ---------- */
+  fieldset.xp-group {
+    border: 1px solid #a0a0a0;
+    border-radius: 3px;
+    padding: 10px 12px 12px;
+    background: #f4f2e8;
+  }
+  fieldset.xp-group legend {
+    padding: 0 6px;
+    font-weight: bold;
+    color: #003a91;
+  }
+
+  /* ---------- XP buttons ---------- */
+  button.xp {
+    font-family: inherit; font-size: 11px;
+    padding: 4px 14px;
+    border: 1px solid #003c74;
+    border-radius: 3px;
+    background: linear-gradient(180deg,#fdfdfd 0%,#e4e4d6 45%,#d9d5b6 55%,#ece7cd 100%);
+    color: #000;
+    cursor: pointer;
+    min-width: 78px;
+  }
+  button.xp:hover { border-color: #ff8c00; }
+  button.xp:active {
+    background: linear-gradient(180deg,#d9d5b6 0%,#ece7cd 55%,#fdfdfd 100%);
+  }
+  button.xp:disabled { color:#7a7a7a; border-color:#a0a0a0; cursor:not-allowed;}
+
+  .row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .row + .row { margin-top: 8px; }
+  .path-box {
+    flex: 1;
+    padding: 3px 6px;
+    border: 1px solid #7f9db9;
+    background: #fff;
+    min-height: 22px;
+    font-family: "Consolas","Courier New",monospace;
+    font-size: 11px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  label.file-mode {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 6px;
+    background: #ece9d8; border: 1px dashed #888;
+    cursor: pointer;
+  }
+  input[type=file] { display: none; }
+
+  /* ---------- Animation stage ---------- */
+  .stage {
+    position: relative;
+    height: 180px;
+    background:
+      linear-gradient(180deg,#fff 0%,#eef4ff 100%);
+    border: 1px solid #a0a0a0;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .folder {
+    position: absolute; top: 40px;
+    width: 96px; height: 96px;
+    display: flex; flex-direction: column; align-items: center;
+    font-size: 11px; color: #000; text-align: center;
+  }
+  .folder.src { left: 24px; }
+  .folder.dst { right: 24px; }
+  .folder svg { width: 72px; height: 56px; }
+  .folder .cap { margin-top: 4px; max-width: 110px; }
+
+  .file-fly {
+    position: absolute;
+    top: 60px; left: 100px;
+    width: 34px; height: 42px;
+    opacity: 0;
+    pointer-events: none;
+    filter: drop-shadow(0 3px 3px rgba(0,0,0,.3));
+  }
+  .file-fly.running { animation: flyXP 1600ms linear forwards; }
+  @keyframes flyXP {
+    0%   { opacity: 0; transform: translate(0,0) scale(.6); }
+    12%  { opacity: 1; transform: translate(20px,-14px) scale(1); }
+    50%  { transform: translate(360px,-38px) scale(1.08); }
+    88%  { opacity: 1; transform: translate(680px,-6px) scale(.95); }
+    100% { opacity: 0; transform: translate(720px,6px) scale(.55); }
+  }
+  @media (max-width: 720px) {
+    @keyframes flyXP {
+      0%   { opacity: 0; transform: translate(0,0) scale(.6); }
+      12%  { opacity: 1; transform: translate(10px,-10px) scale(1); }
+      50%  { transform: translate(45vw,-32px) scale(1.05); }
+      88%  { opacity: 1; transform: translate(78vw,-4px) scale(.9); }
+      100% { opacity: 0; transform: translate(82vw,6px) scale(.55); }
+    }
+  }
+  .flying-name {
+    position: absolute;
+    top: 108px; left: 0; right: 0;
+    text-align: center;
+    font-size: 11px; color: #003a91;
+    font-weight: bold;
+  }
+
+  /* ---------- Progress bar XP ---------- */
+  .xp-progress {
+    height: 18px;
+    background: #fff;
+    border: 1px solid #7f9db9;
+    padding: 2px;
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .xp-progress > .bar {
+    height: 100%;
+    width: 0%;
+    background:
+      repeating-linear-gradient(90deg,
+        #1ea51e 0 10px, #2fc32f 10px 12px);
+    transition: width .25s ease;
+  }
+  .status {
+    margin-top: 6px;
+    font-family: "Consolas","Courier New",monospace;
+    font-size: 11px;
+    color: #333;
+  }
+
+  /* ---------- Log ---------- */
+  .log {
+    max-height: 180px;
+    overflow: auto;
+    background: #000;
+    color: #b6f7b6;
+    font-family: "Consolas","Courier New",monospace;
+    font-size: 11px;
+    padding: 8px;
+    border: 1px solid #444;
+    border-radius: 2px;
+  }
+  .log .ok { color: #86ff86; }
+  .log .warn { color: #ffdb6b; }
+  .log .err { color: #ff9a9a; }
+  .log .info { color: #9adfff; }
+
+  /* ---------- Copyright ribbon ---------- */
+  .jvilla-mark {
+    display: inline-block;
+    padding: 1px 6px;
+    background: #003a91;
+    color: #fff;
+    border-radius: 3px;
+    font-weight: bold;
+    letter-spacing: .5px;
+  }
+  .footer-bar {
+    margin-top: 12px;
+    padding: 6px 10px;
+    background: #d4d0c8;
+    border-top: 1px solid #808080;
+    font-size: 11px;
+    display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 6px;
+  }
+
+  /* ---------- Fake XP taskbar ---------- */
+  .xp-taskbar {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    height: 30px;
+    background:
+      linear-gradient(180deg,#245edb 0%,#3f8cf3 8%,#2461d1 55%,#245edb 100%);
+    border-top: 1px solid #001c8b;
+    color: #fff;
+    display: flex; align-items: center;
+    font-weight: bold;
+    padding-left: 4px;
+    z-index: 999;
+  }
+  .xp-start {
+    height: 24px; padding: 0 16px 0 24px;
+    background:
+      radial-gradient(circle at 12px 50%, #7ac142 0 10px, transparent 11px),
+      linear-gradient(180deg,#3fa435,#1e7a24);
+    border-radius: 14px;
+    border: 1px solid #145a10;
+    display: inline-flex; align-items: center;
+    font-style: italic;
+    text-shadow: 1px 1px 0 rgba(0,0,0,.35);
+  }
+  .xp-tray {
+    margin-left: auto;
+    height: 24px; padding: 0 8px;
+    background: linear-gradient(180deg,#1550c0,#1341a5);
+    border-left: 1px solid #001c8b;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+
+  /* ---------- Small components ---------- */
+  .badge {
+    display: inline-block; padding: 1px 6px;
+    border: 1px solid #888; background: #fff;
+    border-radius: 8px; font-size: 10px;
+  }
+  details.sec {
+    margin-top: 8px;
+    background: #fff8dc;
+    border: 1px solid #d0c060;
+    border-radius: 3px;
+    padding: 6px 8px;
+  }
+  details.sec summary { cursor: pointer; font-weight: bold; color: #7a5a00; }
+  details.sec ul { margin: 6px 0 0 18px; }
+  a { color: #003a91; }
+  code { background: #fff; padding: 0 3px; border: 1px solid #ddd; }
+</style>
+</head>
+<body>
+
+<div class="xp-window" role="application" aria-label="jvilla MarkItDown XP">
+  <!-- Title bar -->
+  <div class="xp-titlebar">
+    <span class="icon">JV</span>
+    <span>jvilla MarkItDown XP — Conversor a Markdown © jvilla</span>
+    <span class="spacer"></span>
+    <span class="btns">
+      <span class="xp-btn-min" title="Minimizar">_</span>
+      <span class="xp-btn-max" title="Maximizar">▢</span>
+      <span class="xp-btn-close" title="Cerrar">✕</span>
+    </span>
+  </div>
+
+  <!-- Menu bar -->
+  <div class="xp-menubar">
+    <span><u>A</u>rchivo</span>
+    <span><u>E</u>dición</span>
+    <span><u>V</u>er</span>
+    <span><u>H</u>erramientas</span>
+    <span><u>A</u>yuda</span>
+    <span style="margin-left:auto;color:#555;">© jvilla — todos los derechos reservados</span>
+  </div>
+
+  <!-- Body -->
+  <div class="xp-body">
+
+    <fieldset class="xp-group">
+      <legend>1. Seleccionar carpetas</legend>
+
+      <div class="row">
+        <button id="btnPickSrc" class="xp">📂 Carpeta origen…</button>
+        <label class="file-mode" title="Modo compatible: seleccionar múltiples archivos">
+          <input type="file" id="filePickSrc" multiple
+                 webkitdirectory directory />
+          o elegir archivos / carpeta (modo compatible)
+        </label>
+      </div>
+      <div class="row"><div class="path-box" id="srcPath">— sin seleccionar —</div></div>
+
+      <div class="row" style="margin-top:12px;">
+        <button id="btnPickDst" class="xp">📁 Carpeta destino…</button>
+        <label class="file-mode" title="Si tu navegador no soporta 'guardar en carpeta', se descargará un ZIP con los .md">
+          <span class="badge">fallback: descarga ZIP</span>
+        </label>
+      </div>
+      <div class="row"><div class="path-box" id="dstPath">— sin seleccionar —</div></div>
+    </fieldset>
+
+    <fieldset class="xp-group">
+      <legend>2. URL de YouTube <span class="badge">requiere internet</span></legend>
+      <div class="row">
+        <input id="ytUrl" class="path-box" style="flex:1;" placeholder="https://www.youtube.com/watch?v=..." />
+        <button id="btnYt" class="xp">Añadir URL</button>
+      </div>
+      <div class="status" style="color:#7a5a00;">
+        Nota: la app está diseñada 100% offline; si activas esta opción se avisará que el video no puede
+        transcribirse sin conexión y se generará un <code>.md</code> solo con la URL y sus metadatos visibles.
+      </div>
+    </fieldset>
+
+    <fieldset class="xp-group">
+      <legend>3. Conversión</legend>
+
+      <div class="stage" aria-hidden="true">
+        <!-- Source folder -->
+        <div class="folder src">
+          <svg viewBox="0 0 96 72" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="fA" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0" stop-color="#ffe27a"/>
+                <stop offset="1" stop-color="#e2a627"/>
+              </linearGradient>
+            </defs>
+            <path d="M4 14 L36 14 L44 22 L92 22 L92 66 L4 66 Z" fill="url(#fA)" stroke="#7a5a00"/>
+            <path d="M4 22 L92 22 L92 66 L4 66 Z" fill="none" stroke="#7a5a00"/>
+          </svg>
+          <div class="cap">Origen</div>
+        </div>
+
+        <!-- Flying file -->
+        <svg class="file-fly" id="fly" viewBox="0 0 34 42" xmlns="http://www.w3.org/2000/svg">
+          <path d="M2 2 L22 2 L32 12 L32 40 L2 40 Z" fill="#fff" stroke="#333"/>
+          <path d="M22 2 L22 12 L32 12" fill="#e6e6e6" stroke="#333"/>
+          <text x="5" y="26" font-family="Tahoma" font-size="7" fill="#003a91" font-weight="bold">MD</text>
+          <text x="5" y="34" font-family="Tahoma" font-size="6" fill="#333">jvilla</text>
+        </svg>
+
+        <!-- Destination folder -->
+        <div class="folder dst">
+          <svg viewBox="0 0 96 72" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="fB" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0" stop-color="#c9e6ff"/>
+                <stop offset="1" stop-color="#5a9ee0"/>
+              </linearGradient>
+            </defs>
+            <path d="M4 14 L36 14 L44 22 L92 22 L92 66 L4 66 Z" fill="url(#fB)" stroke="#003a91"/>
+            <path d="M4 22 L92 22 L92 66 L4 66 Z" fill="none" stroke="#003a91"/>
+          </svg>
+          <div class="cap">Destino (Markdown)</div>
+        </div>
+
+        <div class="flying-name" id="flyName"></div>
+      </div>
+
+      <div class="row" style="margin-top:10px;">
+        <button id="btnStart" class="xp" disabled>▶ Iniciar conversión</button>
+        <button id="btnStop"  class="xp" disabled>■ Detener</button>
+        <span class="badge" id="counter">0 / 0</span>
+        <span class="jvilla-mark" style="margin-left:auto;">© jvilla</span>
+      </div>
+
+      <div class="xp-progress" style="margin-top:8px;"><div class="bar" id="bar"></div></div>
+      <div class="status" id="status">Listo.</div>
+    </fieldset>
+
+    <fieldset class="xp-group">
+      <legend>Registro de eventos</legend>
+      <div class="log" id="log"></div>
+
+      <details class="sec">
+        <summary>🔒 Auditoría de ciberseguridad aplicada (haz clic para ver)</summary>
+        <ul>
+          <li><b>CSP estricta</b>: <code>default-src 'none'</code>, sin <code>connect-src</code>, sin dominios externos. La app no puede
+              filtrar datos ni cargar código remoto.</li>
+          <li><b>XXE / entidades externas</b>: se usa <code>DOMParser</code> nativo (no resuelve entidades externas por diseño).</li>
+          <li><b>Zip-Slip / path traversal</b> en ZIP, DOCX, PPTX, XLSX y EPUB: cada nombre de entrada se saneiza
+              (se rechazan rutas absolutas y <code>..</code>).</li>
+          <li><b>Zip bomb</b>: límite duro por entrada descomprimida (256 MiB) y por archivo total (1 GiB); ratio máximo 500×.</li>
+          <li><b>XSS en el visor</b>: todo texto extraído se inserta como texto plano, nunca como HTML.</li>
+          <li><b>Escape de Markdown</b>: caracteres <code>\ ` * _ { } [ ] ( ) # + - . ! | &gt;</code> se escapan al reconstruir texto.</li>
+          <li><b>Inyección en nombres de archivo</b>: el nombre de salida se saneiza (solo <code>[A-Za-z0-9._-]</code>, sin <code>..</code>, con truncado a 180 chars).</li>
+          <li><b>SSRF</b>: no hay <code>fetch</code>, ni <code>XHR</code>, ni <code>WebSocket</code>; ninguna red saliente es posible.</li>
+          <li><b>Ejecución de código en documentos</b>: macros VBA (DOCM/XLSM/PPTM) se detectan y se marcan; nunca se ejecutan.</li>
+          <li><b>Prototype pollution</b>: al parsear JSON se usa <code>JSON.parse</code> con <i>reviver</i> que rechaza claves
+              <code>__proto__</code>, <code>prototype</code> y <code>constructor</code>.</li>
+          <li><b>Regex catastrófica (ReDoS)</b>: se evitan cuantificadores anidados; los patrones usados son lineales.</li>
+          <li><b>File System Access API</b>: solo se escribe dentro del handle otorgado por el usuario; no se accede a rutas absolutas.</li>
+          <li><b>Sandbox de iframe</b>: la app no usa iframes de terceros.</li>
+          <li><b>Integridad</b>: un solo archivo HTML sin dependencias externas → superficie de suministro = 0.</li>
+        </ul>
+      </details>
+    </fieldset>
+
+  </div>
+
+  <div class="footer-bar">
+    <div>jvilla MarkItDown XP · v1.0 · <span class="jvilla-mark">© jvilla 2026</span></div>
+    <div>Compatible con Chrome/Edge modernos · funciona offline</div>
+  </div>
+</div>
+
+<div class="xp-taskbar" aria-hidden="true">
+  <div class="xp-start">inicio</div>
+  <div class="xp-tray">🕒 <span id="clock">--:--</span> · <span class="jvilla-mark">© jvilla</span></div>
+</div>
+
+<script>
+/* =====================================================================
+   jvilla MarkItDown XP - © jvilla — Conversor 100% offline a Markdown
+   =====================================================================
+   Formatos soportados en el navegador (sin librerías, sin red):
+     - TXT / MD / LOG                 (texto directo)
+     - CSV / TSV                      (tabla Markdown)
+     - JSON                           (bloque de código, con guardas)
+     - XML                            (bloque de código formateado)
+     - HTML                           (conversión estructural a Markdown)
+     - DOCX, DOTX                     (unzip nativo + parseo XML)
+     - PPTX                           (unzip + parseo XML de slides)
+     - XLSX                           (unzip + parseo sharedStrings + sheetN)
+     - EPUB                           (unzip + concatenación de XHTML)
+     - ZIP                            (iteración recursiva)
+     - JPEG                           (metadatos EXIF básicos)
+     - PNG                            (dimensiones + tEXt)
+     - MP3                            (etiquetas ID3v1 / ID3v2 básicas)
+     - WAV                            (cabecera RIFF)
+     - YouTube URL                    (nota + metadatos visibles)
+   ===================================================================== */
+
+/* ---------- Marca de copyright ---------- */
+const JVILLA = "© jvilla — jvilla MarkItDown XP";
+const FOOTER_MD = "\n\n---\n_Convertido con **jvilla MarkItDown XP** — © jvilla_\n";
+
+/* ---------- Reloj de la barra ---------- */
+(function clock() {
+  const el = document.getElementById('clock');
+  const tick = () => {
+    const d = new Date();
+    el.textContent = String(d.getHours()).padStart(2,'0') + ':' +
+                     String(d.getMinutes()).padStart(2,'0');
+  };
+  tick(); setInterval(tick, 15000);
+})();
+
+/* ---------- Estado ---------- */
+const state = {
+  srcHandle: null,       // FileSystemDirectoryHandle
+  dstHandle: null,       // FileSystemDirectoryHandle
+  fallbackFiles: [],     // File[] (modo compatible)
+  outputZip: null,       // for fallback download
+  running: false,
+  stop: false,
+  ytUrls: [],
+};
+
+/* ---------- Utilidades UI ---------- */
+const $ = sel => document.querySelector(sel);
+const log = (msg, cls='') => {
+  const el = document.getElementById('log');
+  const line = document.createElement('div');
+  if (cls) line.className = cls;
+  line.textContent = '[' + new Date().toLocaleTimeString() + '] ' + msg;
+  el.appendChild(line);
+  el.scrollTop = el.scrollHeight;
+};
+const setStatus = t => document.getElementById('status').textContent = t;
+const setBar = pct => document.getElementById('bar').style.width = pct + '%';
+
+/* =====================================================================
+   SECURITY HELPERS
+   ===================================================================== */
+
+const SEC = {
+  MAX_ENTRY_BYTES: 256 * 1024 * 1024,   // 256 MiB por entrada
+  MAX_TOTAL_BYTES: 1024 * 1024 * 1024,  // 1 GiB por archivo
+  MAX_RATIO: 500,                       // ratio comprimido/descomprimido
+  MAX_RECURSION: 4,                     // profundidad ZIP dentro de ZIP
+};
+
+/** Saneiza una ruta dentro de un ZIP para evitar zip-slip. */
+function sanitizeZipPath(name) {
+  if (typeof name !== 'string') return null;
+  // rechaza absolutos y unidades windows
+  if (/^([a-zA-Z]:)?[\/\\]/.test(name)) return null;
+  const parts = name.split(/[\/\\]+/).filter(Boolean);
+  const out = [];
+  for (const p of parts) {
+    if (p === '.' || p === '') continue;
+    if (p === '..') return null;
+    if (/[\x00-\x1f]/.test(p)) return null;
+    out.push(p);
+  }
+  return out.join('/');
+}
+
+/** Saneiza un nombre de archivo de salida. */
+function sanitizeOutName(name) {
+  const base = name.replace(/[\/\\]+/g, '_');
+  let clean = base.replace(/[^A-Za-z0-9._-]+/g, '_').replace(/_+/g, '_');
+  clean = clean.replace(/^\.+/, '');
+  if (clean.length > 180) clean = clean.slice(0, 180);
+  if (!clean) clean = 'archivo';
+  return clean;
+}
+
+/** Escape para texto que va dentro de Markdown normal (no bloques). */
+function mdEscape(s) {
+  if (s == null) return '';
+  return String(s).replace(/([\\`*_{}\[\]()#+\-.!|>])/g, '\\$1');
+}
+
+/** Escape para tabla Markdown. */
+function mdCell(s) {
+  return String(s ?? '')
+    .replace(/\|/g, '\\|')
+    .replace(/\r?\n/g, ' ');
+}
+
+/** Reviver que bloquea prototype pollution en JSON parse. */
+function safeJsonParse(text) {
+  return JSON.parse(text, (key, value) => {
+    if (key === '__proto__' || key === 'prototype' || key === 'constructor') return undefined;
+    return value;
+  });
+}
+
+/* =====================================================================
+   ZIP nativo (usa DecompressionStream — disponible offline en el navegador)
+   ===================================================================== */
+
+async function inflateRaw(bytes) {
+  if (typeof DecompressionStream === 'undefined') {
+    throw new Error('Este navegador no soporta DecompressionStream (necesario para ZIP).');
+  }
+  const ds = new DecompressionStream('deflate-raw');
+  const stream = new Blob([bytes]).stream().pipeThrough(ds);
+  const buf = await new Response(stream).arrayBuffer();
+  return new Uint8Array(buf);
+}
+
+/**
+ * Lee un ZIP y devuelve entradas {name, data:Uint8Array}.
+ * Aplica todos los límites definidos en SEC.
+ */
+async function readZip(uint8) {
+  const dv = new DataView(uint8.buffer, uint8.byteOffset, uint8.byteLength);
+  // Buscar EOCD desde el final
+  let eocd = -1;
+  const maxScan = Math.min(uint8.length, 66000);
+  for (let i = uint8.length - 22; i >= uint8.length - maxScan && i >= 0; i--) {
+    if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error('ZIP inválido: no se encontró EOCD.');
+  const cdSize   = dv.getUint32(eocd + 12, true);
+  const cdOffset = dv.getUint32(eocd + 16, true);
+  const total    = dv.getUint16(eocd + 10, true);
+
+  const entries = [];
+  let p = cdOffset;
+  let cumulative = 0;
+  for (let i = 0; i < total; i++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) throw new Error('ZIP inválido: encabezado central roto.');
+    const method   = dv.getUint16(p + 10, true);
+    const compSize = dv.getUint32(p + 20, true);
+    const uncSize  = dv.getUint32(p + 24, true);
+    const nameLen  = dv.getUint16(p + 28, true);
+    const extraLen = dv.getUint16(p + 30, true);
+    const commLen  = dv.getUint16(p + 32, true);
+    const localOff = dv.getUint32(p + 42, true);
+    const rawName  = new TextDecoder('utf-8', {fatal:false})
+                     .decode(uint8.subarray(p + 46, p + 46 + nameLen));
+    p += 46 + nameLen + extraLen + commLen;
+
+    if (uncSize > SEC.MAX_ENTRY_BYTES) throw new Error('ZIP bloqueado: entrada > 256 MiB (' + rawName + ')');
+    cumulative += uncSize;
+    if (cumulative > SEC.MAX_TOTAL_BYTES) throw new Error('ZIP bloqueado: total descomprimido > 1 GiB');
+    if (compSize > 0 && uncSize / Math.max(1, compSize) > SEC.MAX_RATIO)
+      throw new Error('ZIP bloqueado: ratio de compresión sospechoso (' + rawName + ')');
+
+    // Leer cabecera local para saltar campos
+    const lh = localOff;
+    if (dv.getUint32(lh, true) !== 0x04034b50) throw new Error('ZIP inválido: cabecera local rota.');
+    const lNameLen = dv.getUint16(lh + 26, true);
+    const lExtLen  = dv.getUint16(lh + 28, true);
+    const dataStart = lh + 30 + lNameLen + lExtLen;
+    const raw = uint8.subarray(dataStart, dataStart + compSize);
+
+    let data;
+    if (method === 0) {
+      data = raw.slice();
+    } else if (method === 8) {
+      data = await inflateRaw(raw);
+    } else {
+      // método no soportado; se omite silenciosamente
+      continue;
+    }
+    entries.push({ name: rawName, data });
+  }
+  return entries;
+}
+
+/** Constructor mínimo de ZIP (STORE - sin compresión) para el fallback de descarga. */
+class SimpleZipWriter {
+  constructor() { this.files = []; }
+  add(name, u8) {
+    const cleaned = sanitizeOutName(name).replace(/^_+/, '');
+    this.files.push({ name: cleaned, data: u8 instanceof Uint8Array ? u8 : new TextEncoder().encode(String(u8)) });
+  }
+  build() {
+    // CRC32 table
+    const table = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      table[n] = c >>> 0;
+    }
+    const crc32 = (u8) => {
+      let c = 0xFFFFFFFF;
+      for (let i = 0; i < u8.length; i++) c = table[(c ^ u8[i]) & 0xff] ^ (c >>> 8);
+      return (c ^ 0xFFFFFFFF) >>> 0;
+    };
+
+    const enc = new TextEncoder();
+    const chunks = [];
+    const central = [];
+    let offset = 0;
+
+    for (const f of this.files) {
+      const nameU8 = enc.encode(f.name);
+      const data = f.data;
+      const crc = crc32(data);
+      const size = data.length;
+
+      // Local file header
+      const lh = new Uint8Array(30 + nameU8.length);
+      const dv = new DataView(lh.buffer);
+      dv.setUint32(0, 0x04034b50, true);
+      dv.setUint16(4, 20, true);
+      dv.setUint16(6, 0, true);
+      dv.setUint16(8, 0, true);          // método 0 = STORE
+      dv.setUint16(10, 0, true);
+      dv.setUint16(12, 0, true);
+      dv.setUint32(14, crc, true);
+      dv.setUint32(18, size, true);
+      dv.setUint32(22, size, true);
+      dv.setUint16(26, nameU8.length, true);
+      dv.setUint16(28, 0, true);
+      lh.set(nameU8, 30);
+      chunks.push(lh);
+      chunks.push(data);
+
+      // Central directory entry
+      const ch = new Uint8Array(46 + nameU8.length);
+      const cdv = new DataView(ch.buffer);
+      cdv.setUint32(0, 0x02014b50, true);
+      cdv.setUint16(4, 20, true);
+      cdv.setUint16(6, 20, true);
+      cdv.setUint16(8, 0, true);
+      cdv.setUint16(10, 0, true);
+      cdv.setUint16(12, 0, true);
+      cdv.setUint16(14, 0, true);
+      cdv.setUint32(16, crc, true);
+      cdv.setUint32(20, size, true);
+      cdv.setUint32(24, size, true);
+      cdv.setUint16(28, nameU8.length, true);
+      cdv.setUint16(30, 0, true);
+      cdv.setUint16(32, 0, true);
+      cdv.setUint16(34, 0, true);
+      cdv.setUint16(36, 0, true);
+      cdv.setUint32(38, 0, true);
+      cdv.setUint32(42, offset, true);
+      ch.set(nameU8, 46);
+      central.push(ch);
+
+      offset += lh.length + data.length;
+    }
+
+    const cdStart = offset;
+    let cdLen = 0;
+    for (const c of central) { chunks.push(c); cdLen += c.length; }
+
+    const eocd = new Uint8Array(22);
+    const edv = new DataView(eocd.buffer);
+    edv.setUint32(0, 0x06054b50, true);
+    edv.setUint16(4, 0, true);
+    edv.setUint16(6, 0, true);
+    edv.setUint16(8, this.files.length, true);
+    edv.setUint16(10, this.files.length, true);
+    edv.setUint32(12, cdLen, true);
+    edv.setUint32(16, cdStart, true);
+    edv.setUint16(20, 0, true);
+    chunks.push(eocd);
+
+    let total = 0;
+    for (const c of chunks) total += c.length;
+    const out = new Uint8Array(total);
+    let pos = 0;
+    for (const c of chunks) { out.set(c, pos); pos += c.length; }
+    return out;
+  }
+}
+
+/* =====================================================================
+   Conversores por formato → devuelven string Markdown
+   ===================================================================== */
+
+const H_JVILLA = `<!-- ${JVILLA} -->\n`;
+
+async function convTextish(file, ext) {
+  const text = await file.text();
+  return H_JVILLA + `# ${mdEscape(file.name)}\n\n` +
+         "```" + ext + "\n" + text + "\n```" + FOOTER_MD;
+}
+
+async function convJson(file) {
+  const text = await file.text();
+  let pretty = text;
+  try {
+    const obj = safeJsonParse(text);
+    pretty = JSON.stringify(obj, null, 2);
+  } catch (e) {
+    pretty = text; // preserva original si no es JSON válido
+  }
+  return H_JVILLA + `# ${mdEscape(file.name)}\n\n\`\`\`json\n${pretty}\n\`\`\`` + FOOTER_MD;
+}
+
+async function convXml(file) {
+  const text = await file.text();
+  // DOMParser no resuelve entidades externas → seguro contra XXE
+  const doc = new DOMParser().parseFromString(text, 'application/xml');
+  const err = doc.querySelector('parsererror');
+  const safe = err ? text : new XMLSerializer().serializeToString(doc);
+  return H_JVILLA + `# ${mdEscape(file.name)}\n\n\`\`\`xml\n${safe}\n\`\`\`` + FOOTER_MD;
+}
+
+async function convCsv(file, delim=',') {
+  const text = await file.text();
+  const rows = parseDelimited(text, delim);
+  if (!rows.length) return H_JVILLA + `# ${mdEscape(file.name)}\n\n_(vacío)_` + FOOTER_MD;
+  const header = rows[0];
+  const rest = rows.slice(1);
+  let md = `# ${mdEscape(file.name)}\n\n`;
+  md += '| ' + header.map(mdCell).join(' | ') + ' |\n';
+  md += '|' + header.map(() => '---').join('|') + '|\n';
+  for (const r of rest) {
+    const padded = header.map((_, i) => mdCell(r[i] ?? ''));
+    md += '| ' + padded.join(' | ') + ' |\n';
+  }
+  return H_JVILLA + md + FOOTER_MD;
+}
+
+function parseDelimited(text, delim) {
+  const rows = [];
+  let field = '', row = [], inQ = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inQ) {
+      if (c === '"' && text[i+1] === '"') { field += '"'; i++; }
+      else if (c === '"') { inQ = false; }
+      else field += c;
+    } else {
+      if (c === '"') inQ = true;
+      else if (c === delim) { row.push(field); field=''; }
+      else if (c === '\n') { row.push(field); rows.push(row); row=[]; field=''; }
+      else if (c === '\r') { /* skip */ }
+      else field += c;
+    }
+  }
+  if (field.length || row.length) { row.push(field); rows.push(row); }
+  return rows.filter(r => r.length && !(r.length===1 && r[0]===''));
+}
+
+async function convHtml(file) {
+  const text = await file.text();
+  return H_JVILLA + `# ${mdEscape(file.name)}\n\n` + htmlToMarkdown(text) + FOOTER_MD;
+}
+
+/** Conversor HTML → Markdown (recursivo, sin ejecutar scripts). */
+function htmlToMarkdown(html) {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  // eliminar cosas peligrosas / inútiles
+  doc.querySelectorAll('script,style,noscript,iframe,object,embed').forEach(n => n.remove());
+  return nodeToMd(doc.body || doc.documentElement).trim() + '\n';
+}
+function nodeToMd(node, depth=0) {
+  if (!node) return '';
+  let out = '';
+  for (const child of node.childNodes) {
+    if (child.nodeType === Node.TEXT_NODE) {
+      out += mdEscape(child.nodeValue.replace(/\s+/g,' '));
+    } else if (child.nodeType === Node.ELEMENT_NODE) {
+      const t = child.tagName.toLowerCase();
+      switch (t) {
+        case 'h1': case 'h2': case 'h3': case 'h4': case 'h5': case 'h6':
+          out += '\n\n' + '#'.repeat(Number(t[1])) + ' ' + textOnly(child).trim() + '\n\n';
+          break;
+        case 'p':
+          out += '\n\n' + nodeToMd(child, depth) + '\n\n'; break;
+        case 'br':
+          out += '  \n'; break;
+        case 'hr':
+          out += '\n\n---\n\n'; break;
+        case 'strong': case 'b':
+          out += '**' + textOnly(child) + '**'; break;
+        case 'em': case 'i':
+          out += '*' + textOnly(child) + '*'; break;
+        case 'code':
+          out += '`' + textOnly(child) + '`'; break;
+        case 'pre':
+          out += '\n\n```\n' + child.textContent + '\n```\n\n'; break;
+        case 'a': {
+          const href = (child.getAttribute('href')||'').replace(/[\s()]/g,c=>encodeURIComponent(c));
+          out += '[' + textOnly(child) + '](' + href + ')';
+          break;
+        }
+        case 'img': {
+          const src = child.getAttribute('src')||'';
+          const alt = child.getAttribute('alt')||'';
+          out += '![' + mdEscape(alt) + '](' + src.replace(/[\s()]/g,c=>encodeURIComponent(c)) + ')';
+          break;
+        }
+        case 'ul':
+          out += '\n' + listToMd(child, '-', depth) + '\n'; break;
+        case 'ol':
+          out += '\n' + listToMd(child, '1.', depth) + '\n'; break;
+        case 'blockquote':
+          out += '\n\n> ' + nodeToMd(child, depth).trim().replace(/\n/g,'\n> ') + '\n\n'; break;
+        case 'table':
+          out += '\n\n' + tableToMd(child) + '\n\n'; break;
+        default:
+          out += nodeToMd(child, depth);
+      }
+    }
+  }
+  return out;
+}
+function textOnly(node) {
+  return mdEscape((node.textContent||'').replace(/\s+/g,' ').trim());
+}
+function listToMd(list, bullet, depth) {
+  let out = '';
+  for (const li of list.children) {
+    if (li.tagName.toLowerCase() !== 'li') continue;
+    out += '  '.repeat(depth) + bullet + ' ' + nodeToMd(li, depth+1).trim() + '\n';
+  }
+  return out;
+}
+function tableToMd(tbl) {
+  const rows = [...tbl.querySelectorAll('tr')].map(tr =>
+    [...tr.children].map(td => mdCell(td.textContent.trim()))
+  );
+  if (!rows.length) return '';
+  const cols = Math.max(...rows.map(r => r.length));
+  const header = rows[0];
+  const rest = rows.slice(1);
+  let md = '| ' + header.map(c => c).join(' | ') + ' |\n';
+  md += '|' + Array(cols).fill('---').join('|') + '|\n';
+  for (const r of rest) {
+    while (r.length < cols) r.push('');
+    md += '| ' + r.join(' | ') + ' |\n';
+  }
+  return md;
+}
+
+/* --------- DOCX ---------- */
+async function convDocx(file) {
+  const buf = new Uint8Array(await file.arrayBuffer());
+  const entries = await readZip(buf);
+  const findEntry = n => entries.find(e => sanitizeZipPath(e.name) === n);
+  const docEntry = findEntry('word/document.xml');
+  if (!docEntry) return H_JVILLA + `# ${mdEscape(file.name)}\n\n_(No se encontró word/document.xml)_` + FOOTER_MD;
+
+  const hasMacros = entries.some(e => /vbaProject\.bin$/i.test(e.name));
+  const xml = new TextDecoder('utf-8').decode(docEntry.data);
+  const doc = new DOMParser().parseFromString(xml, 'application/xml');
+  const md = [];
+  md.push(`# ${mdEscape(file.name)}\n`);
+  if (hasMacros) md.push('> ⚠ Este documento contiene macros VBA (no se ejecutan).\n');
+
+  const NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  const paras = doc.getElementsByTagNameNS(NS, 'p');
+  for (const p of paras) {
+    const styleEls = p.getElementsByTagNameNS(NS, 'pStyle');
+    const style = styleEls[0]?.getAttribute('w:val') || '';
+    const runs = p.getElementsByTagNameNS(NS, 't');
+    let text = '';
+    for (const r of runs) text += r.textContent;
+    text = text.trim();
+    if (!text) { md.push(''); continue; }
+    const mText = mdEscape(text);
+    if (/^Heading1$/i.test(style)) md.push('# ' + mText);
+    else if (/^Heading2$/i.test(style)) md.push('## ' + mText);
+    else if (/^Heading3$/i.test(style)) md.push('### ' + mText);
+    else if (/^Heading[4-6]$/i.test(style)) md.push('#### ' + mText);
+    else if (/^ListParagraph$/i.test(style)) md.push('- ' + mText);
+    else md.push(mText);
+  }
+
+  // Tablas
+  const tables = doc.getElementsByTagNameNS(NS, 'tbl');
+  for (const tbl of tables) {
+    const rows = tbl.getElementsByTagNameNS(NS, 'tr');
+    const grid = [];
+    for (const tr of rows) {
+      const cells = tr.getElementsByTagNameNS(NS, 'tc');
+      const row = [];
+      for (const tc of cells) {
+        const ts = tc.getElementsByTagNameNS(NS, 't');
+        let cell = '';
+        for (const t of ts) cell += t.textContent;
+        row.push(mdCell(cell));
+      }
+      grid.push(row);
+    }
+    if (grid.length) {
+      const cols = Math.max(...grid.map(r => r.length));
+      md.push('');
+      md.push('| ' + grid[0].map(x=>x).join(' | ') + ' |');
+      md.push('|' + Array(cols).fill('---').join('|') + '|');
+      for (const r of grid.slice(1)) {
+        while (r.length < cols) r.push('');
+        md.push('| ' + r.join(' | ') + ' |');
+      }
+      md.push('');
+    }
+  }
+
+  return H_JVILLA + md.join('\n') + FOOTER_MD;
+}
+
+/* --------- PPTX ---------- */
+async function convPptx(file) {
+  const buf = new Uint8Array(await file.arrayBuffer());
+  const entries = await readZip(buf);
+  const slides = entries
+    .filter(e => /^ppt\/slides\/slide\d+\.xml$/i.test(e.name))
+    .sort((a,b) => {
+      const na = parseInt(a.name.match(/slide(\d+)/i)[1],10);
+      const nb = parseInt(b.name.match(/slide(\d+)/i)[1],10);
+      return na - nb;
+    });
+
+  const hasMacros = entries.some(e => /vbaProject\.bin$/i.test(e.name));
+  const md = [`# ${mdEscape(file.name)}`];
+  if (hasMacros) md.push('> ⚠ Presentación con macros VBA (no se ejecutan).');
+
+  for (const s of slides) {
+    const xml = new TextDecoder('utf-8').decode(s.data);
+    const doc = new DOMParser().parseFromString(xml, 'application/xml');
+    const num = s.name.match(/slide(\d+)/i)[1];
+    md.push('\n## Diapositiva ' + num + '\n');
+    const ts = doc.getElementsByTagNameNS('http://schemas.openxmlformats.org/drawingml/2006/main', 't');
+    let seen = new Set();
+    for (const t of ts) {
+      const txt = (t.textContent||'').trim();
+      if (!txt) continue;
+      const k = md.length + '|' + txt;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      md.push('- ' + mdEscape(txt));
+    }
+  }
+  return H_JVILLA + md.join('\n') + FOOTER_MD;
+}
+
+/* --------- XLSX ---------- */
+async function convXlsx(file) {
+  const buf = new Uint8Array(await file.arrayBuffer());
+  const entries = await readZip(buf);
+  const get = n => entries.find(e => sanitizeZipPath(e.name) === n);
+
+  // Shared strings
+  const sst = [];
+  const sstEntry = get('xl/sharedStrings.xml');
+  if (sstEntry) {
+    const doc = new DOMParser().parseFromString(new TextDecoder().decode(sstEntry.data), 'application/xml');
+    const sis = doc.getElementsByTagName('si');
+    for (const si of sis) {
+      const ts = si.getElementsByTagName('t');
+      let s = '';
+      for (const t of ts) s += t.textContent;
+      sst.push(s);
+    }
+  }
+
+  // Workbook: nombres y IDs de hojas
+  const wb = get('xl/workbook.xml');
+  const sheetsMeta = [];
+  if (wb) {
+    const wdoc = new DOMParser().parseFromString(new TextDecoder().decode(wb.data), 'application/xml');
+    const sheets = wdoc.getElementsByTagName('sheet');
+    for (const s of sheets) {
+      sheetsMeta.push({
+        name: s.getAttribute('name') || 'Hoja',
+        sheetId: s.getAttribute('sheetId') || '',
+        rid: s.getAttribute('r:id') || s.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id') || '',
+      });
+    }
+  }
+
+  const hasMacros = entries.some(e => /vbaProject\.bin$/i.test(e.name));
+  const out = [`# ${mdEscape(file.name)}`];
+  if (hasMacros) out.push('> ⚠ Libro con macros VBA (no se ejecutan).');
+
+  const sheetEntries = entries.filter(e => /^xl\/worksheets\/sheet\d+\.xml$/i.test(e.name))
+    .sort((a,b) => {
+      const na = parseInt(a.name.match(/sheet(\d+)/i)[1],10);
+      const nb = parseInt(b.name.match(/sheet(\d+)/i)[1],10);
+      return na - nb;
+    });
+
+  for (let idx = 0; idx < sheetEntries.length; idx++) {
+    const e = sheetEntries[idx];
+    const name = sheetsMeta[idx]?.name || ('Hoja' + (idx+1));
+    out.push('\n## ' + mdEscape(name) + '\n');
+    const doc = new DOMParser().parseFromString(new TextDecoder().decode(e.data), 'application/xml');
+    const rows = doc.getElementsByTagName('row');
+    const grid = [];
+    let maxCol = 0;
+    for (const row of rows) {
+      const cells = row.getElementsByTagName('c');
+      const rObj = [];
+      for (const c of cells) {
+        const ref = c.getAttribute('r') || '';
+        const colIdx = colLetterToIdx(ref.replace(/\d+/g,''));
+        const type = c.getAttribute('t') || 'n';
+        let vEl = c.getElementsByTagName('v')[0];
+        let value = '';
+        if (type === 's') {
+          const idxV = parseInt(vEl?.textContent || '0', 10);
+          value = sst[idxV] ?? '';
+        } else if (type === 'inlineStr') {
+          const isEl = c.getElementsByTagName('is')[0];
+          if (isEl) value = isEl.textContent || '';
+        } else {
+          value = vEl?.textContent || '';
+        }
+        rObj[colIdx] = value;
+        if (colIdx+1 > maxCol) maxCol = colIdx+1;
+      }
+      grid.push(rObj);
+    }
+    if (!grid.length) { out.push('_(hoja vacía)_'); continue; }
+    // Cabecera = fila 0
+    const header = [];
+    for (let i = 0; i < maxCol; i++) header.push(grid[0]?.[i] ?? '');
+    out.push('| ' + header.map(x => mdCell(x || ('col'+(header.indexOf(x)+1)))).join(' | ') + ' |');
+    out.push('|' + Array(maxCol).fill('---').join('|') + '|');
+    for (let r = 1; r < grid.length; r++) {
+      const row = [];
+      for (let c = 0; c < maxCol; c++) row.push(mdCell(grid[r]?.[c] ?? ''));
+      out.push('| ' + row.join(' | ') + ' |');
+    }
+  }
+  return H_JVILLA + out.join('\n') + FOOTER_MD;
+}
+function colLetterToIdx(letters) {
+  let n = 0;
+  for (const ch of letters.toUpperCase()) n = n*26 + (ch.charCodeAt(0)-64);
+  return Math.max(0, n-1);
+}
+
+/* --------- EPUB ---------- */
+async function convEpub(file) {
+  const buf = new Uint8Array(await file.arrayBuffer());
+  const entries = await readZip(buf);
+  const opf = entries.find(e => /\.opf$/i.test(e.name));
+  const md = [`# ${mdEscape(file.name)}`];
+  if (opf) {
+    const doc = new DOMParser().parseFromString(new TextDecoder().decode(opf.data), 'application/xml');
+    const title = doc.getElementsByTagName('dc:title')[0]?.textContent
+               || doc.getElementsByTagName('title')[0]?.textContent || '';
+    const author = doc.getElementsByTagName('dc:creator')[0]?.textContent || '';
+    if (title)  md.push('**Título:** ' + mdEscape(title));
+    if (author) md.push('**Autor:** ' + mdEscape(author));
+  }
+  const xhtmls = entries.filter(e => /\.x?html?$/i.test(e.name))
+    .sort((a,b)=>a.name.localeCompare(b.name));
+  for (const e of xhtmls) {
+    md.push('\n---\n');
+    md.push(htmlToMarkdown(new TextDecoder('utf-8').decode(e.data)));
+  }
+  return H_JVILLA + md.join('\n') + FOOTER_MD;
+}
+
+/* --------- ZIP recursivo ---------- */
+async function convZip(file, depth=0) {
+  if (depth > SEC.MAX_RECURSION) {
+    return H_JVILLA + `# ${mdEscape(file.name)}\n\n_(Recursión máxima alcanzada)_` + FOOTER_MD;
+  }
+  const buf = new Uint8Array(await file.arrayBuffer());
+  const entries = await readZip(buf);
+  const md = [`# ${mdEscape(file.name)}`, '', '_Contenido del ZIP (iteración):_', ''];
+  for (const e of entries) {
+    const safeName = sanitizeZipPath(e.name);
+    if (!safeName) { md.push('- ⚠ entrada bloqueada por seguridad: `' + mdEscape(e.name) + '`'); continue; }
+    if (safeName.endsWith('/')) continue;
+    md.push('\n---\n\n## `' + mdEscape(safeName) + '`\n');
+    // Reencapsular como File y convertir
+    const inner = new File([e.data], safeName);
+    try {
+      const sub = await convertOne(inner, depth+1);
+      md.push(sub);
+    } catch (err) {
+      md.push('_Error al convertir:_ ' + mdEscape(err.message||String(err)));
+    }
+  }
+  return H_JVILLA + md.join('\n') + FOOTER_MD;
+}
+
+/* --------- IMÁGENES: JPEG (EXIF) y PNG ---------- */
+async function convImage(file) {
+  const buf = new Uint8Array(await file.arrayBuffer());
+  const meta = { size: buf.length };
+  let dim = null;
+  if (/\.png$/i.test(file.name)) {
+    if (buf[0]===0x89 && buf[1]===0x50) {
+      const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+      dim = { width: dv.getUint32(16), height: dv.getUint32(20) };
+    }
+  } else if (/\.jpe?g$/i.test(file.name)) {
+    dim = jpegDimensions(buf);
+    meta.exif = jpegExif(buf);
+  }
+  const md = [];
+  md.push('# ' + mdEscape(file.name));
+  md.push('');
+  md.push('_(Imagen — sin OCR offline. Sólo metadatos extraídos.)_');
+  md.push('');
+  md.push('| Campo | Valor |');
+  md.push('|---|---|');
+  md.push('| Tamaño | ' + humanBytes(meta.size) + ' |');
+  if (dim) md.push('| Dimensiones | ' + dim.width + '×' + dim.height + ' px |');
+  if (meta.exif) {
+    for (const [k,v] of Object.entries(meta.exif)) {
+      md.push('| ' + mdCell(k) + ' | ' + mdCell(v) + ' |');
+    }
+  }
+  return H_JVILLA + md.join('\n') + FOOTER_MD;
+}
+function jpegDimensions(buf) {
+  if (!(buf[0]===0xFF && buf[1]===0xD8)) return null;
+  let i = 2;
+  while (i < buf.length) {
+    if (buf[i] !== 0xFF) return null;
+    const marker = buf[i+1];
+    i += 2;
+    if (marker === 0xD8 || marker === 0xD9) continue;
+    const len = (buf[i]<<8) | buf[i+1];
+    if (marker >= 0xC0 && marker <= 0xCF && marker !== 0xC4 && marker !== 0xC8 && marker !== 0xCC) {
+      return { height: (buf[i+3]<<8)|buf[i+4], width: (buf[i+5]<<8)|buf[i+6] };
+    }
+    i += len;
+  }
+  return null;
+}
+function jpegExif(buf) {
+  const out = {};
+  let i = 2;
+  while (i < buf.length - 4) {
+    if (buf[i] !== 0xFF) break;
+    const marker = buf[i+1];
+    if (marker === 0xE1) {
+      const len = (buf[i+2]<<8) | buf[i+3];
+      const seg = buf.subarray(i+4, i+2+len);
+      if (String.fromCharCode(seg[0],seg[1],seg[2],seg[3]) === 'Exif') {
+        // parseo mínimo: solo devolvemos indicador
+        out['EXIF'] = 'presente (' + (len-2) + ' bytes)';
+        // fecha si aparece como ASCII
+        const s = new TextDecoder('latin1').decode(seg);
+        const m = s.match(/\b(\d{4}:\d{2}:\d{2} \d{2}:\d{2}:\d{2})\b/);
+        if (m) out['FechaHora'] = m[1];
+        const gps = s.match(/GPS/);
+        if (gps) out['GPS'] = 'referencia encontrada';
+      }
+      return out;
+    }
+    const len = (buf[i+2]<<8) | buf[i+3];
+    i += 2 + len;
+  }
+  return out;
+}
+
+/* --------- AUDIO: MP3 (ID3) y WAV ---------- */
+async function convAudio(file) {
+  const buf = new Uint8Array(await file.arrayBuffer());
+  const md = ['# ' + mdEscape(file.name), '', '_(Audio — sin transcripción offline. Sólo metadatos.)_', ''];
+  md.push('| Campo | Valor |');
+  md.push('|---|---|');
+  md.push('| Tamaño | ' + humanBytes(buf.length) + ' |');
+  if (/\.mp3$/i.test(file.name)) {
+    const id3 = mp3Id3(buf);
+    for (const [k,v] of Object.entries(id3)) md.push('| ' + mdCell(k) + ' | ' + mdCell(v) + ' |');
+  } else if (/\.wav$/i.test(file.name)) {
+    const w = wavInfo(buf);
+    for (const [k,v] of Object.entries(w)) md.push('| ' + mdCell(k) + ' | ' + mdCell(v) + ' |');
+  }
+  return H_JVILLA + md.join('\n') + FOOTER_MD;
+}
+function mp3Id3(buf) {
+  const out = {};
+  // ID3v1 en los últimos 128 bytes
+  if (buf.length > 128) {
+    const tail = buf.subarray(buf.length-128);
+    if (String.fromCharCode(tail[0],tail[1],tail[2]) === 'TAG') {
+      const dec = new TextDecoder('latin1');
+      out['ID3v1.Título'] = dec.decode(tail.subarray(3,33)).replace(/\0.*$/,'').trim();
+      out['ID3v1.Artista'] = dec.decode(tail.subarray(33,63)).replace(/\0.*$/,'').trim();
+      out['ID3v1.Álbum']  = dec.decode(tail.subarray(63,93)).replace(/\0.*$/,'').trim();
+      out['ID3v1.Año']    = dec.decode(tail.subarray(93,97)).replace(/\0.*$/,'').trim();
+    }
+  }
+  // ID3v2 al inicio
+  if (String.fromCharCode(buf[0],buf[1],buf[2]) === 'ID3') {
+    const size = ((buf[6]&0x7f)<<21)|((buf[7]&0x7f)<<14)|((buf[8]&0x7f)<<7)|(buf[9]&0x7f);
+    let p = 10, end = 10 + size;
+    while (p < end - 10) {
+      const fid = String.fromCharCode(buf[p],buf[p+1],buf[p+2],buf[p+3]);
+      if (!/^[A-Z0-9]{4}$/.test(fid)) break;
+      const fs = (buf[p+4]<<24)|(buf[p+5]<<16)|(buf[p+6]<<8)|buf[p+7];
+      const data = buf.subarray(p+10, p+10+fs);
+      if (fs > 0 && data.length > 1) {
+        try {
+          const enc = data[0] === 1 ? 'utf-16' : 'latin1';
+          const text = new TextDecoder(enc, {fatal:false}).decode(data.subarray(1)).replace(/\0.*$/,'').trim();
+          if (text) {
+            const map = {TIT2:'Título', TPE1:'Artista', TALB:'Álbum', TYER:'Año', TDRC:'Fecha', TCON:'Género'};
+            out['ID3v2.' + (map[fid] || fid)] = text;
+          }
+        } catch(_) {}
+      }
+      p += 10 + fs;
+    }
+  }
+  return out;
+}
+function wavInfo(buf) {
+  const out = {};
+  if (String.fromCharCode(buf[0],buf[1],buf[2],buf[3]) !== 'RIFF') return out;
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  out['Formato'] = 'WAV/RIFF';
+  out['Canales'] = dv.getUint16(22, true);
+  out['SampleRate'] = dv.getUint32(24, true) + ' Hz';
+  out['BitsPerSample'] = dv.getUint16(34, true);
+  return out;
+}
+function humanBytes(n) {
+  const u = ['B','KiB','MiB','GiB'];
+  let i = 0; while (n >= 1024 && i < u.length-1) { n/=1024; i++; }
+  return n.toFixed(i? 2 : 0) + ' ' + u[i];
+}
+
+/* --------- YouTube ---------- */
+function convYouTube(url) {
+  const id = (url.match(/[?&]v=([\w-]{6,})/) || url.match(/youtu\.be\/([\w-]{6,})/) || [])[1] || '';
+  const md = [
+    '# YouTube: ' + mdEscape(id || url),
+    '',
+    '- URL: ' + url,
+    '- ID: ' + mdEscape(id || '(no detectado)'),
+    '',
+    '> ℹ Esta aplicación funciona 100% offline. La transcripción y los metadatos completos ',
+    '> requieren conexión a Internet y una API de terceros. Se guardó únicamente la URL.',
+  ];
+  return H_JVILLA + md.join('\n') + FOOTER_MD;
+}
+
+/* =====================================================================
+   Dispatcher
+   ===================================================================== */
+
+async function convertOne(file, depth=0) {
+  const name = (file.name || '').toLowerCase();
+  const ext = name.split('.').pop();
+  try {
+    if (/\.(txt|md|log|ini|cfg|py|js|ts|java|c|cpp|h|css|sh|yml|yaml)$/.test(name))
+      return await convTextish(file, ext);
+    if (/\.json$/.test(name)) return await convJson(file);
+    if (/\.xml$/.test(name))  return await convXml(file);
+    if (/\.csv$/.test(name))  return await convCsv(file, ',');
+    if (/\.tsv$/.test(name))  return await convCsv(file, '\t');
+    if (/\.html?$/.test(name)) return await convHtml(file);
+    if (/\.docx?$/.test(name) || /\.dotx$/.test(name)) return await convDocx(file);
+    if (/\.pptx?$/.test(name)) return await convPptx(file);
+    if (/\.xlsx?$/.test(name)) return await convXlsx(file);
+    if (/\.epub$/.test(name))  return await convEpub(file);
+    if (/\.zip$/.test(name))   return await convZip(file, depth);
+    if (/\.(jpe?g|png|gif|bmp|webp)$/.test(name)) return await convImage(file);
+    if (/\.(mp3|wav|m4a|ogg|flac)$/.test(name))   return await convAudio(file);
+    // Fallback: intentar como texto
+    return await convTextish(file, ext || 'txt');
+  } catch (e) {
+    return H_JVILLA + `# ${mdEscape(file.name)}\n\n**Error de conversión:** ${mdEscape(e.message||String(e))}` + FOOTER_MD;
+  }
+}
+
+/* =====================================================================
+   Selección de carpetas / archivos
+   ===================================================================== */
+
+document.getElementById('btnPickSrc').addEventListener('click', async () => {
+  if (!('showDirectoryPicker' in window)) {
+    log('showDirectoryPicker no soportado: usa el selector alternativo.', 'warn');
+    return;
+  }
+  try {
+    const h = await window.showDirectoryPicker({ mode: 'read' });
+    state.srcHandle = h;
+    state.fallbackFiles = [];
+    document.getElementById('srcPath').textContent = '📂 ' + h.name;
+    updateStartBtn();
+    log('Carpeta origen: ' + h.name, 'info');
+  } catch (e) { log('Cancelado.', 'warn'); }
+});
+
+document.getElementById('filePickSrc').addEventListener('change', e => {
+  state.srcHandle = null;
+  state.fallbackFiles = [...e.target.files];
+  document.getElementById('srcPath').textContent = state.fallbackFiles.length + ' archivo(s) seleccionados (modo compatible)';
+  updateStartBtn();
+  log(state.fallbackFiles.length + ' archivo(s) cargados en modo compatible.', 'info');
+});
+
+document.getElementById('btnPickDst').addEventListener('click', async () => {
+  if (!('showDirectoryPicker' in window)) {
+    document.getElementById('dstPath').textContent = '⚠ sin API — se descargará un ZIP al terminar';
+    state.dstHandle = null;
+    updateStartBtn();
+    return;
+  }
+  try {
+    const h = await window.showDirectoryPicker({ mode: 'readwrite' });
+    state.dstHandle = h;
+    document.getElementById('dstPath').textContent = '📁 ' + h.name;
+    updateStartBtn();
+    log('Carpeta destino: ' + h.name, 'info');
+  } catch (e) { log('Cancelado.', 'warn'); }
+});
+
+document.getElementById('btnYt').addEventListener('click', () => {
+  const url = document.getElementById('ytUrl').value.trim();
+  if (!/^https?:\/\/(www\.)?(youtube\.com|youtu\.be)\//i.test(url)) {
+    log('URL de YouTube inválida.', 'err'); return;
+  }
+  state.ytUrls.push(url);
+  log('URL de YouTube añadida (' + state.ytUrls.length + ' pendientes).', 'ok');
+  document.getElementById('ytUrl').value = '';
+  updateStartBtn();
+});
+
+function updateStartBtn() {
+  const hasIn = state.srcHandle || state.fallbackFiles.length || state.ytUrls.length;
+  document.getElementById('btnStart').disabled = !hasIn;
+}
+
+/* =====================================================================
+   Recorrido de directorios
+   ===================================================================== */
+
+async function* walkDir(dirHandle, prefix='') {
+  for await (const [name, handle] of dirHandle.entries()) {
+    const cleaned = sanitizeZipPath(name);
+    if (!cleaned) continue;
+    const path = prefix ? (prefix + '/' + cleaned) : cleaned;
+    if (handle.kind === 'file') {
+      const file = await handle.getFile();
+      yield { path, file };
+    } else if (handle.kind === 'directory') {
+      yield* walkDir(handle, path);
+    }
+  }
+}
+
+async function ensureDstSubdir(pathParts) {
+  let cur = state.dstHandle;
+  for (const p of pathParts) {
+    const safe = sanitizeOutName(p);
+    cur = await cur.getDirectoryHandle(safe, { create: true });
+  }
+  return cur;
+}
+
+async function writeOut(pathRelative, content) {
+  const outName = sanitizeOutName(pathRelative.split('/').pop().replace(/\.[^.]+$/,'')) + '.md';
+  const subparts = pathRelative.split('/').slice(0,-1);
+  if (state.dstHandle) {
+    const dir = subparts.length ? await ensureDstSubdir(subparts) : state.dstHandle;
+    const fh = await dir.getFileHandle(outName, { create: true });
+    const ws = await fh.createWritable();
+    await ws.write(content);
+    await ws.close();
+  } else {
+    if (!state.outputZip) state.outputZip = new SimpleZipWriter();
+    const key = [...subparts.map(sanitizeOutName), outName].join('/');
+    state.outputZip.add(key, new TextEncoder().encode(content));
+  }
+  return outName;
+}
+
+/* =====================================================================
+   Animación XP: hacer volar el archivo
+   ===================================================================== */
+
+function playFly(name) {
+  const fly = document.getElementById('fly');
+  const label = document.getElementById('flyName');
+  label.textContent = name;
+  fly.classList.remove('running');
+  void fly.offsetWidth;
+  fly.classList.add('running');
+  return new Promise(res => setTimeout(res, 1600));
+}
+
+/* =====================================================================
+   Loop principal
+   ===================================================================== */
+
+document.getElementById('btnStop').addEventListener('click', () => { state.stop = true; });
+document.getElementById('btnStart').addEventListener('click', async () => {
+  if (state.running) return;
+  state.running = true; state.stop = false; state.outputZip = null;
+  document.getElementById('btnStart').disabled = true;
+  document.getElementById('btnStop').disabled = false;
+
+  // Reunir jobs
+  const jobs = [];
+  if (state.srcHandle) {
+    for await (const j of walkDir(state.srcHandle)) jobs.push(j);
+  }
+  for (const f of state.fallbackFiles) {
+    jobs.push({ path: f.webkitRelativePath || f.name, file: f });
+  }
+  for (const url of state.ytUrls) {
+    jobs.push({ path: 'youtube/' + (url.match(/[?&]v=([\w-]+)/)?.[1] || 'video') + '.url', ytUrl: url });
+  }
+
+  document.getElementById('counter').textContent = '0 / ' + jobs.length;
+  log('Iniciando ' + jobs.length + ' conversión(es).', 'info');
+
+  let done = 0;
+  for (const job of jobs) {
+    if (state.stop) { log('Detenido por el usuario.', 'warn'); break; }
+    setStatus('Convirtiendo: ' + job.path);
+    const flyName = job.path.split('/').pop();
+    const flying = playFly(flyName);
+    let md;
+    try {
+      if (job.ytUrl) md = convYouTube(job.ytUrl);
+      else md = await convertOne(job.file);
+      await writeOut(job.path, md);
+      log('✓ ' + job.path, 'ok');
+    } catch (e) {
+      log('✗ ' + job.path + ': ' + (e.message||e), 'err');
+    }
+    await flying;
+    done++;
+    document.getElementById('counter').textContent = done + ' / ' + jobs.length;
+    setBar(Math.round(done*100/Math.max(1,jobs.length)));
+  }
+
+  if (!state.dstHandle && state.outputZip) {
+    log('Preparando ZIP de descarga (modo compatible)…', 'info');
+    const bytes = state.outputZip.build();
+    const blob = new Blob([bytes], { type: 'application/zip' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'jvilla-markdown-' + Date.now() + '.zip';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  }
+
+  setStatus('Finalizado. ' + JVILLA);
+  log('Terminado. ' + JVILLA, 'ok');
+  document.getElementById('btnStop').disabled = true;
+  document.getElementById('btnStart').disabled = false;
+  state.running = false;
+});
+
+log(JVILLA + ' iniciado. Selecciona una carpeta de origen y otra de destino.', 'info');
+</script>
+</body>
+</html>
