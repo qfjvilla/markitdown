@@ -177,7 +177,7 @@
     pointer-events: none;
     filter: drop-shadow(0 3px 3px rgba(0,0,0,.3));
   }
-  .file-fly.running { animation: flyXP 1600ms linear forwards; }
+  .file-fly.running { animation: flyXP 1600ms linear infinite; }
   @keyframes flyXP {
     0%   { opacity: 0; transform: translate(0,0) scale(.6); }
     12%  { opacity: 1; transform: translate(20px,-14px) scale(1); }
@@ -1448,35 +1448,194 @@ async function ensureDstSubdir(pathParts) {
   return cur;
 }
 
-async function writeOut(pathRelative, content) {
-  const outName = sanitizeOutName(pathRelative.split('/').pop().replace(/\.[^.]+$/,'')) + '.md';
-  const subparts = pathRelative.split('/').slice(0,-1);
+async function writeSingleFile(name, content) {
+  const outName = sanitizeOutName(name.replace(/\.[^.]+$/,'')) + '.md';
   if (state.dstHandle) {
-    const dir = subparts.length ? await ensureDstSubdir(subparts) : state.dstHandle;
-    const fh = await dir.getFileHandle(outName, { create: true });
+    const fh = await state.dstHandle.getFileHandle(outName, { create: true });
     const ws = await fh.createWritable();
     await ws.write(content);
     await ws.close();
   } else {
     if (!state.outputZip) state.outputZip = new SimpleZipWriter();
-    const key = [...subparts.map(sanitizeOutName), outName].join('/');
-    state.outputZip.add(key, new TextEncoder().encode(content));
+    state.outputZip.add(outName, new TextEncoder().encode(content));
   }
   return outName;
 }
 
 /* =====================================================================
-   Animación XP: hacer volar el archivo
+   Agrupación por temas (máx. 10 documentos consolidados)
    ===================================================================== */
 
-function playFly(name) {
+const LINES_PER_PAGE = 40;
+
+const THEMES = [
+  { key:'word',   name:'01_Documentos_Word',        title:'Documentos Word',
+    match: /\.(docx?|dotx)$/i },
+  { key:'pptx',   name:'02_Presentaciones',         title:'Presentaciones (PowerPoint)',
+    match: /\.pptx?$/i },
+  { key:'xlsx',   name:'03_Hojas_de_Calculo',       title:'Hojas de cálculo (Excel)',
+    match: /\.xlsx?$/i },
+  { key:'epub',   name:'04_Libros_EPUB',            title:'Libros EPUB',
+    match: /\.epub$/i },
+  { key:'html',   name:'05_Paginas_Web',            title:'Páginas web (HTML)',
+    match: /\.html?$/i },
+  { key:'datos',  name:'06_Datos_Estructurados',    title:'Datos estructurados (JSON / XML / CSV / TSV)',
+    match: /\.(json|xml|csv|tsv)$/i },
+  { key:'texto',  name:'07_Texto_y_Codigo',         title:'Texto y código',
+    match: /\.(txt|md|log|ini|cfg|py|js|ts|java|c|cpp|h|css|sh|yml|yaml)$/i },
+  { key:'imagen', name:'08_Imagenes',               title:'Imágenes (metadatos)',
+    match: /\.(jpe?g|png|gif|bmp|webp)$/i },
+  { key:'audio',  name:'09_Audio',                  title:'Audio (metadatos)',
+    match: /\.(mp3|wav|m4a|ogg|flac)$/i },
+  { key:'otros',  name:'10_Otros',                  title:'Otros (ZIP, YouTube, sin clasificar)',
+    match: /.*/ },
+];
+
+function themeFor(pathOrName, isYouTube) {
+  if (isYouTube) return THEMES.find(t => t.key === 'otros');
+  const base = pathOrName.split('/').pop();
+  for (const t of THEMES) if (t.match.test(base)) return t;
+  return THEMES.find(t => t.key === 'otros');
+}
+
+/**
+ * Recibe un array de entradas convertidas: {theme, origName, markdown}
+ * Devuelve un array de documentos consolidados: {name, content, entries:[{origName,startPage,endPage}]}
+ */
+function buildConsolidated(convs) {
+  const byKey = new Map();
+  for (const c of convs) {
+    if (!byKey.has(c.theme.key)) byKey.set(c.theme.key, { theme: c.theme, items: [] });
+    byKey.get(c.theme.key).items.push(c);
+  }
+
+  const docs = [];
+  for (const t of THEMES) {
+    const g = byKey.get(t.key);
+    if (!g || !g.items.length) continue;
+
+    // Fase 1: armar el cuerpo y calcular páginas
+    const bodyParts = [];
+    let cumulativeLines = 0;
+    // Reservamos líneas para el encabezado + TOC placeholder que insertaremos después:
+    // encabezado (5) + tabla que crecerá (2 + N filas) + separador (2)
+    const headerLines = 5 + 2 + g.items.length + 2;
+    cumulativeLines = headerLines;
+
+    const entries = [];
+    for (let i = 0; i < g.items.length; i++) {
+      const it = g.items[i];
+      const startPage = Math.floor(cumulativeLines / LINES_PER_PAGE) + 1;
+
+      const sep =
+        '\n\n' +
+        '<!-- ================================================================ -->\n' +
+        '---\n' +
+        '## 📄 `' + mdEscape(it.origName) + '`\n' +
+        '_Página ' + startPage + ' de este documento consolidado_\n\n';
+      const block = sep + it.markdown + '\n';
+      bodyParts.push(block);
+
+      cumulativeLines += countLines(block);
+      const endPage = Math.floor(cumulativeLines / LINES_PER_PAGE) + 1;
+
+      entries.push({ origName: it.origName, startPage, endPage });
+    }
+
+    // Fase 2: TOC final
+    const tocLines = [];
+    tocLines.push('| # | Archivo original | Página |');
+    tocLines.push('|---|---|---|');
+    entries.forEach((e, i) => {
+      tocLines.push('| ' + (i+1) + ' | `' + mdCell(e.origName) + '` | ' + e.startPage + ' |');
+    });
+
+    const header =
+      H_JVILLA +
+      '# ' + mdEscape(t.title) + '\n\n' +
+      '_Documento consolidado generado por **jvilla MarkItDown XP** — © jvilla_\n' +
+      '_Total de archivos incluidos: **' + entries.length + '** · Convención: ' + LINES_PER_PAGE + ' líneas ≈ 1 página_\n\n' +
+      '## 🗂 Tabla de contenido\n\n' +
+      tocLines.join('\n') + '\n\n' +
+      '---\n';
+
+    const content = header + bodyParts.join('') + FOOTER_MD;
+    docs.push({
+      name: sanitizeOutName(t.name) + '.md',
+      title: t.title,
+      themeKey: t.key,
+      content,
+      entries,
+    });
+  }
+  return docs;
+}
+function countLines(s) {
+  let n = 1;
+  for (let i = 0; i < s.length; i++) if (s.charCodeAt(i) === 10) n++;
+  return n;
+}
+
+function buildReport(docs, meta) {
+  const md = [];
+  md.push(H_JVILLA);
+  md.push('# 📊 Informe de conversión — jvilla MarkItDown XP');
+  md.push('');
+  md.push('_Generado: ' + new Date().toLocaleString() + '_  ');
+  md.push('_© jvilla — todos los derechos reservados_');
+  md.push('');
+  md.push('## Resumen');
+  md.push('');
+  md.push('| Métrica | Valor |');
+  md.push('|---|---|');
+  md.push('| Archivos originales procesados | ' + meta.totalIn + ' |');
+  md.push('| Archivos con error | ' + meta.errors + ' |');
+  md.push('| Documentos Markdown consolidados generados | ' + docs.length + ' / 10 |');
+  md.push('| Convención de paginación | ' + LINES_PER_PAGE + ' líneas ≈ 1 página |');
+  md.push('');
+  md.push('## Documentos generados');
+  md.push('');
+  md.push('| # | Documento | Tema | Archivos contenidos | Páginas totales aprox. |');
+  md.push('|---|---|---|---|---|');
+  docs.forEach((d, i) => {
+    const totalPages = Math.max(...d.entries.map(e => e.endPage), 1);
+    md.push('| ' + (i+1) + ' | `' + mdCell(d.name) + '` | ' + mdCell(d.title) + ' | ' +
+            d.entries.length + ' | ' + totalPages + ' |');
+  });
+  md.push('');
+  md.push('## Detalle por documento');
+  md.push('');
+  for (const d of docs) {
+    md.push('### 📘 `' + mdCell(d.name) + '` — ' + mdEscape(d.title));
+    md.push('');
+    md.push('| # | Archivo original | Página inicio | Página fin |');
+    md.push('|---|---|---|---|');
+    d.entries.forEach((e, i) => {
+      md.push('| ' + (i+1) + ' | `' + mdCell(e.origName) + '` | ' + e.startPage + ' | ' + e.endPage + ' |');
+    });
+    md.push('');
+  }
+  md.push('---');
+  md.push('_jvilla MarkItDown XP · © jvilla_');
+  return md.join('\n');
+}
+
+/* =====================================================================
+   Animación XP: hacer volar el archivo (continuo durante todo el proceso)
+   ===================================================================== */
+
+function startFly() {
   const fly = document.getElementById('fly');
-  const label = document.getElementById('flyName');
-  label.textContent = name;
   fly.classList.remove('running');
   void fly.offsetWidth;
   fly.classList.add('running');
-  return new Promise(res => setTimeout(res, 1600));
+}
+function stopFly() {
+  document.getElementById('fly').classList.remove('running');
+  document.getElementById('flyName').textContent = '';
+}
+function setFlyName(name) {
+  document.getElementById('flyName').textContent = name;
 }
 
 /* =====================================================================
@@ -1505,26 +1664,52 @@ document.getElementById('btnStart').addEventListener('click', async () => {
   document.getElementById('counter').textContent = '0 / ' + jobs.length;
   log('Iniciando ' + jobs.length + ' conversión(es).', 'info');
 
-  let done = 0;
+  // Animación continua durante todo el proceso
+  startFly();
+
+  const conversions = [];   // {theme, origName, markdown}
+  let done = 0, errors = 0;
   for (const job of jobs) {
     if (state.stop) { log('Detenido por el usuario.', 'warn'); break; }
+    const shortName = job.path.split('/').pop();
     setStatus('Convirtiendo: ' + job.path);
-    const flyName = job.path.split('/').pop();
-    const flying = playFly(flyName);
+    setFlyName(shortName);
+
     let md;
     try {
       if (job.ytUrl) md = convYouTube(job.ytUrl);
       else md = await convertOne(job.file);
-      await writeOut(job.path, md);
-      log('✓ ' + job.path, 'ok');
+      const theme = themeFor(job.path, !!job.ytUrl);
+      conversions.push({ theme, origName: job.path, markdown: md });
+      log('✓ [' + theme.title + '] ' + job.path, 'ok');
     } catch (e) {
+      errors++;
       log('✗ ' + job.path + ': ' + (e.message||e), 'err');
     }
-    await flying;
     done++;
     document.getElementById('counter').textContent = done + ' / ' + jobs.length;
     setBar(Math.round(done*100/Math.max(1,jobs.length)));
+    // Cede el hilo para que la UI (y la animación) respire
+    await new Promise(r => setTimeout(r, 0));
   }
+
+  // Consolidación en máximo 10 documentos por tema
+  setStatus('Consolidando documentos por tema…');
+  log('Consolidando ' + conversions.length + ' conversión(es) en documentos temáticos…', 'info');
+  const docs = buildConsolidated(conversions);
+
+  for (const d of docs) {
+    await writeSingleFile(d.name.replace(/\.md$/,''), d.content);
+    log('📘 Documento generado: ' + d.name + ' (' + d.entries.length + ' archivos)', 'ok');
+  }
+
+  // Informe final
+  const report = buildReport(docs, { totalIn: jobs.length, errors });
+  await writeSingleFile('00_INFORME_jvilla', report);
+  log('📊 Informe generado: 00_INFORME_jvilla.md', 'ok');
+
+  // Detener animación
+  stopFly();
 
   if (!state.dstHandle && state.outputZip) {
     log('Preparando ZIP de descarga (modo compatible)…', 'info');
@@ -1537,7 +1722,7 @@ document.getElementById('btnStart').addEventListener('click', async () => {
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   }
 
-  setStatus('Finalizado. ' + JVILLA);
+  setStatus('Finalizado. ' + docs.length + ' documento(s) + informe. ' + JVILLA);
   log('Terminado. ' + JVILLA, 'ok');
   document.getElementById('btnStop').disabled = true;
   document.getElementById('btnStart').disabled = false;

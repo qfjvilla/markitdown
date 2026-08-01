@@ -21,6 +21,33 @@ servidor ni conexión a Internet.
 | Audio | `.mp3` `.wav` `.m4a` `.ogg` `.flac` (ID3/RIFF, sin transcripción offline) |
 | YouTube | URL (requiere Internet para transcripción; offline solo guarda la URL) |
 
+## Salida generada
+
+Al terminar, la app produce **como máximo 10 documentos Markdown consolidados**
+(uno por tema) más **un informe** `00_INFORME_jvilla.md`:
+
+| # | Documento | Contenido |
+|---|---|---|
+| 01 | `01_Documentos_Word.md` | `.docx` `.dotx` |
+| 02 | `02_Presentaciones.md` | `.pptx` |
+| 03 | `03_Hojas_de_Calculo.md` | `.xlsx` |
+| 04 | `04_Libros_EPUB.md` | `.epub` |
+| 05 | `05_Paginas_Web.md` | `.html` `.htm` |
+| 06 | `06_Datos_Estructurados.md` | `.json` `.xml` `.csv` `.tsv` |
+| 07 | `07_Texto_y_Codigo.md` | `.txt` `.md` `.log` y código fuente |
+| 08 | `08_Imagenes.md` | metadatos EXIF |
+| 09 | `09_Audio.md` | metadatos ID3/RIFF |
+| 10 | `10_Otros.md` | ZIP, URLs de YouTube, sin clasificar |
+
+Cada documento consolidado incluye:
+- **Tabla de contenido** al inicio con el nombre de cada archivo original y la página donde inicia.
+- Los archivos separados por una **línea horizontal continua** (`---`) y su encabezado.
+- Convención de paginación: **40 líneas ≈ 1 página**.
+
+El informe (`00_INFORME_jvilla.md`) lista los documentos generados, cuántos
+archivos contiene cada uno y las páginas de inicio/fin de cada archivo dentro
+de su documento consolidado.
+
 ## Cómo se usa
 
 1. Doble clic sobre `index.html`.
